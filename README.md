@@ -104,6 +104,8 @@ The scripts send to Onyx (`onyx-1`) unless `GNO_CHAIN_ID` and `GNO_REMOTE` say o
 5. **Configure the server**: put `gno.land/r/<ns>/kite` in the `gno:onyx-1` chain config, and `tUSD` as its USD-pegged token. The server refuses a realm where its operator isn't one.
 6. `./sh_scripts/status.sh` reads it all back.
 
+To get tUSD for a test payment, `GNO_KEY=<key> TUSD=gno.land/r/<deployer>/tusd ./sh_scripts/faucet.sh` claims 1,000 tUSD, once a day per address.
+
 The testnet can be reset. Run steps 3 and 4 again after one.
 
 ## Contributing
