@@ -19,7 +19,7 @@ b64() { python3 -c 'import base64,sys; sys.stdout.write(base64.b64encode(sys.std
 unb64() { python3 -c 'import base64,sys; sys.stdout.buffer.write(base64.b64decode(sys.stdin.read()))'; }
 
 abci_query() {
-  curl -s "$REMOTE" -H 'content-type: application/json' \
+  curl -sf --max-time 20 --retry 4 --retry-delay 2 --retry-all-errors "$REMOTE" -H 'content-type: application/json' \
     -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"abci_query\",\"params\":{\"path\":\"$1\",\"data\":\"$(printf '%s' "$2" | b64)\"}}" |
     jq -r 'select(.result.response.ResponseBase.Error == null) | .result.response.ResponseBase.Data // empty' | unb64
 }
@@ -34,7 +34,8 @@ confirm() {
 
 tx() {
   local kind="$1"; shift
-  gnokey maketx "$kind" -gas-fee "${GAS_FEE:-1000000ugnot}" -gas-wanted "${GAS_WANTED:-300000000}" \
+  printf '%s\n' "${GNOKEY_PASSWORD:-}" | gnokey maketx "$kind" -insecure-password-stdin \
+    -gas-fee "${GAS_FEE:-1000000ugnot}" -gas-wanted "${GAS_WANTED:-300000000}" \
     ${SEND:+-send "$SEND"} -broadcast -chainid "$CHAIN_ID" -remote "$REMOTE" "$@" "$GNO_KEY"
 }
 
