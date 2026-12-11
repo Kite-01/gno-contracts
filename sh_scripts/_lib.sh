@@ -32,7 +32,11 @@ confirm() {
 
 tx() {
   local kind="$1"; shift
-  printf '%s\n' "${GNOKEY_PASSWORD:-}" | gnokey maketx "$kind" -insecure-password-stdin \
+  if [[ -z "${GNOKEY_PASSWORD:-}" ]]; then
+    read -rsp "gnokey password: " GNOKEY_PASSWORD
+    echo
+  fi
+  printf '%s\n' "$GNOKEY_PASSWORD" | gnokey maketx "$kind" -insecure-password-stdin \
     -gas-fee "${GAS_FEE:-1000000ugnot}" -gas-wanted "${GAS_WANTED:-300000000}" \
     ${SEND:+-send "$SEND"} -broadcast -chainid "$CHAIN_ID" -remote "$REMOTE" "$@" "$GNO_KEY"
 }
