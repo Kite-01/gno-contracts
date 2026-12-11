@@ -20,7 +20,7 @@ Please don't open a public issue, pull request or discussion about it, and don't
 
 ## In scope
 
-- `p/kite`, `r/kite` and `r/tusd`
+- `p/kite` and `r/kite`
 - The deployments recorded under `deployments/`, and the sub-realm deposit addresses they derive
 - The transfer encoding and `DepositAddress`: anything that lets two transfers share a deposit address, one transfer have two encodings, or anyone but the realm move a deposit's funds
 
@@ -33,4 +33,3 @@ These are by design; reports that only restate them are out of scope.
 - `Recover` lets an operator send tokens that aren't the transfer's own anywhere, and the transfer's own token once it's closed.
 - After expiry anyone can call `Refund`, which only ever pays the transfer's refund address.
 - Swaps go through GnoSwap's router; `min_out` is the only protection against a moved price, and the server sets it.
-- tUSD has no value: its faucet is open and the deployer can mint.

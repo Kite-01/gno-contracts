@@ -10,7 +10,7 @@ import (
 
 const (
 	realmPath = "gno.land/r/g1dd5hgetyv4m97h6lta047h6lta047h6lcxye47/kite"
-	tusd      = "gno.land/r/g1dd5hgetyv4m97h6lta047h6lta047h6lcxye47/tusd.tUSD"
+	testToken = "gno.land/r/kitetest/token.KITE"
 	foo       = "gno.land/r/demo/defi/foo20.FOO"
 )
 
@@ -33,8 +33,8 @@ func vector() Transfer {
 
 func swapVector() Transfer {
 	v := vector()
-	v.Token, v.Amount, v.Settle, v.MinOut = foo, 5_000_000, tusd, 990_000
-	v.Route = foo + ":" + tusd + ":3000"
+	v.Token, v.Amount, v.Settle, v.MinOut = foo, 5_000_000, testToken, 990_000
+	v.Route = foo + ":" + testToken + ":3000"
 	v.Fees = v.Fees[:1]
 	return v
 }
@@ -46,13 +46,13 @@ func TestFixedVectors(t *testing.T) {
 	uassert.Equal(t, "31be054e43d5db8aed10893d5fc3b695e1147361057e6945c21069a14616306c", v.Hash())
 	uassert.Equal(t, "g1vlddy9d5qm9wt78tkk57xvxge8r767yklum3j4", v.DepositAddress(realmPath).String())
 
-	v.Token, v.Settle, v.Fees = tusd, tusd, nil
-	uassert.Equal(t, "a9bc035e2335a3e30cd783245de36702725d6927cd89e2c898659ec4ba78e40f", v.Hash())
-	uassert.Equal(t, "g1g5u0pcqxpqasj90qmatps0ltwkltp9lwtvlzd7", v.DepositAddress(realmPath).String())
+	v.Token, v.Settle, v.Fees = testToken, testToken, nil
+	uassert.Equal(t, "65783e62a4a3f674fe19bfd0d5e214d956a753cf7ecb182bd66902dd2cf72b1c", v.Hash())
+	uassert.Equal(t, "g180s3zzu902e6ajwgzr08j34yxqptrgz0xskg7v", v.DepositAddress(realmPath).String())
 
 	s := swapVector()
-	uassert.Equal(t, "d57d8a1d319cc1483737659ee0927b0fd8592f385045762156786defbfcc7f0c", s.Hash())
-	uassert.Equal(t, "g1yr5qn0fyzxtfmgjwjhhekhwxmc59pnxkezlsnr", s.DepositAddress(realmPath).String())
+	uassert.Equal(t, "901a541ec3b5842af92573dab8232c3a76496743b300ccbb2483f916dd59a42a", s.Hash())
+	uassert.Equal(t, "g1h05r24cujv4exlq26d3cc3agg90xzzgln68c0t", s.DepositAddress(realmPath).String())
 }
 
 func TestDecodeRoundTrip(t *testing.T) {
@@ -101,8 +101,8 @@ func TestDecodeRejects(t *testing.T) {
 func TestRoutes(t *testing.T) {
 	gns := "gno.land/r/gnoswap/gns.GNS"
 	ok := []string{
-		foo + ":" + tusd + ":3000",
-		foo + ":" + gns + ":500*POOL*" + gns + ":" + tusd + ":10000",
+		foo + ":" + testToken + ":3000",
+		foo + ":" + gns + ":500*POOL*" + gns + ":" + testToken + ":10000",
 	}
 
 	for _, route := range ok {
@@ -113,11 +113,11 @@ func TestRoutes(t *testing.T) {
 
 	bad := []string{
 		"",
-		foo + ":" + tusd + ":42",
-		gns + ":" + tusd + ":3000",
+		foo + ":" + testToken + ":42",
+		gns + ":" + testToken + ":3000",
 		foo + ":" + gns + ":3000",
-		foo + ":ugnot:3000*POOL*ugnot:" + tusd + ":3000",
-		foo + ":" + tusd,
+		foo + ":ugnot:3000*POOL*ugnot:" + testToken + ":3000",
+		foo + ":" + testToken,
 	}
 
 	for _, route := range bad {
@@ -128,7 +128,7 @@ func TestRoutes(t *testing.T) {
 
 	// a realm can't wrap or unwrap GNOT
 	s := swapVector()
-	s.Token, s.Route = Native, "ugnot:"+tusd+":3000"
+	s.Token, s.Route = Native, "ugnot:"+testToken+":3000"
 	uassert.Error(t, s.Validate())
 
 	s = swapVector()

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Submits p/kite, r/tusd and r/kite under the deployer's namespace, waits for them to be enabled, then grants the operator. 
+# Submits p/kite and r/kite under the deployer's namespace, waits for them to be enabled, then grants the operator. 
 # Safe to multiple times.
 source "$(dirname "$0")/_lib.sh"
 
@@ -31,14 +31,12 @@ submit() {
 }
 
 submit p/kite "gno.land/p/$NS/kite" 'Version'
-submit r/tusd "gno.land/r/$NS/tusd" 'TotalSupply()'
 submit r/kite "gno.land/r/$NS/kite" 'Admin()'
 
 WAIT_MINUTES="${WAIT_MINUTES:-10}"
 
 pending() {
   enabled "gno.land/p/$NS/kite.Version" || echo "gno.land/p/$NS/kite"
-  enabled "gno.land/r/$NS/tusd.TotalSupply()" || echo "gno.land/r/$NS/tusd"
   enabled "gno.land/r/$NS/kite.Admin()" || echo "gno.land/r/$NS/kite"
 }
 
@@ -66,5 +64,5 @@ else
   call "$REALM" GrantOperator "$OPERATOR"
 fi
 
-record ".chainId = \"$CHAIN_ID\" | .kite = \"$REALM\" | .package = \"gno.land/p/$NS/kite\" | .tusd = \"gno.land/r/$NS/tusd.tUSD\" | .admin = \"$NS\" | .operators = ((.operators // []) + [\"$OPERATOR\"] | unique)"
+record ".chainId = \"$CHAIN_ID\" | .kite = \"$REALM\" | .package = \"gno.land/p/$NS/kite\" | .admin = \"$NS\" | .operators = ((.operators // []) + [\"$OPERATOR\"] | unique)"
 echo "Kite is at $REALM"

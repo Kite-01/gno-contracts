@@ -9,8 +9,6 @@ DEPLOYMENT="$ROOT/deployments/$CHAIN_ID.json"
 
 die() { echo "error: $*" >&2; exit 1; }
 
-[[ "$CHAIN_ID" == "gnoland-1" ]] && die "these scripts only send to testnets"
-
 key_address() {
   gnokey list | awk -v k="$1" '$2 == k { gsub(/[(),]/, "", $0); for (i = 1; i <= NF; i++) if ($i ~ /^addr:/) { print $(i+1); exit } }'
 }

@@ -10,9 +10,9 @@ import (
 	"gno.land/p/nt/uassert/v0"
 
 	k "gno.land/p/g1dd5hgetyv4m97h6lta047h6lta047h6lcxye47/kite"
-	"gno.land/r/g1dd5hgetyv4m97h6lta047h6lta047h6lcxye47/tusd"
 	"gno.land/r/gnoswap/router"
 	"gno.land/r/kitetest/coin"
+	"gno.land/r/kitetest/token"
 )
 
 var (
@@ -23,7 +23,7 @@ var (
 	appFee   = testutils.TestAddress("appfee")
 	customer = testutils.TestAddress("customer")
 	stranger = testutils.TestAddress("stranger")
-	tusdKey  = "gno.land/r/g1dd5hgetyv4m97h6lta047h6lta047h6lcxye47/tusd.tUSD"
+	tokenKey = "gno.land/r/kitetest/token.KITE"
 	nextID   = 0
 )
 
@@ -104,20 +104,20 @@ func TestSettlePrefundedGnot(cur realm, t *testing.T) {
 func TestSettleGRC20WithExcess(cur realm, t *testing.T) {
 	setup(cur)
 
-	_, enc := newTransfer(tusdKey, 50_000_000, k.Fee{kiteFee, 1_500_000})
+	_, enc := newTransfer(tokenKey, 50_000_000, k.Fee{kiteFee, 1_500_000})
 	dep := DepositAddress(enc)
 
 	testing.SetRealm(testing.NewUserRealm(customer))
-	tusd.Faucet(cross(cur))
-	before := tusd.BalanceOf(customer)
-	tusd.Transfer(cross(cur), dep, 60_000_000)
+	token.Faucet(cross(cur))
+	before := token.BalanceOf(customer)
+	token.Transfer(cross(cur), dep, 60_000_000)
 
 	testing.SetRealm(testing.NewUserRealm(operator))
 	Settle(cross(cur), enc)
-	uassert.Equal(t, int64(48_500_000), tusd.BalanceOf(merchant))
-	uassert.Equal(t, int64(1_500_000), tusd.BalanceOf(kiteFee))
-	uassert.Equal(t, before-50_000_000, tusd.BalanceOf(customer))
-	uassert.Equal(t, int64(0), tusd.BalanceOf(dep))
+	uassert.Equal(t, int64(48_500_000), token.BalanceOf(merchant))
+	uassert.Equal(t, int64(1_500_000), token.BalanceOf(kiteFee))
+	uassert.Equal(t, before-50_000_000, token.BalanceOf(customer))
+	uassert.Equal(t, int64(0), token.BalanceOf(dep))
 }
 
 func TestUnderpaidAndExpired(cur realm, t *testing.T) {
@@ -166,14 +166,14 @@ func TestRecover(cur realm, t *testing.T) {
 
 	payer := testutils.TestAddress("recover-payer")
 	testing.SetRealm(testing.NewUserRealm(payer))
-	tusd.Faucet(cross(cur))
-	tusd.Transfer(cross(cur), dep, 5_000_000)
+	token.Faucet(cross(cur))
+	token.Transfer(cross(cur), dep, 5_000_000)
 
 	testing.SetRealm(testing.NewUserRealm(operator))
 	uassert.AbortsWithMessage(t, cur, "kite: RecoveryNotAllowed", func() { Recover(cross(cur), enc, "ugnot", "") })
-	Recover(cross(cur), enc, tusdKey, stranger.String())
-	uassert.Equal(t, int64(5_000_000), tusd.BalanceOf(stranger))
-	uassert.AbortsWithMessage(t, cur, "kite: NothingToRecover", func() { Recover(cross(cur), enc, tusdKey, "") })
+	Recover(cross(cur), enc, tokenKey, stranger.String())
+	uassert.Equal(t, int64(5_000_000), token.BalanceOf(stranger))
+	uassert.AbortsWithMessage(t, cur, "kite: NothingToRecover", func() { Recover(cross(cur), enc, tokenKey, "") })
 
 	Settle(cross(cur), enc)
 	testing.IssueCoins(dep, chain.Coins{{"ugnot", 250_000}})
@@ -214,14 +214,14 @@ const fooKey = "gno.land/r/kitetest/coin.COIN"
 
 func swapTransfer(amount, minOut int64, fees ...k.Fee) (k.Transfer, string) {
 	t, _ := newTransfer(fooKey, amount, fees...)
-	t.Settle, t.MinOut = tusdKey, minOut
-	t.Route = fooKey + ":" + tusdKey + ":3000"
+	t.Settle, t.MinOut = tokenKey, minOut
+	t.Route = fooKey + ":" + tokenKey + ":3000"
 	return t, t.Encode()
 }
 
 func fundRouter(cur realm) {
 	testing.SetRealm(testing.NewUserRealm(deployer))
-	tusd.Mint(cross(cur), chain.PackageAddress("gno.land/r/gnoswap/router"), 1_000_000_000)
+	token.Mint(cross(cur), chain.PackageAddress("gno.land/r/gnoswap/router"), 1_000_000_000)
 }
 
 func TestSettleWithSwap(cur realm, t *testing.T) {
@@ -236,18 +236,18 @@ func TestSettleWithSwap(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(payer))
 	coin.Faucet(cross(cur))
 	coin.Transfer(cross(cur), dep, 5_000_123)
-	merchantBefore := tusd.BalanceOf(merchant)
-	feeBefore := tusd.BalanceOf(kiteFee)
+	merchantBefore := token.BalanceOf(merchant)
+	feeBefore := token.BalanceOf(kiteFee)
 	refundBefore := coin.BalanceOf(customer)
 
 	testing.SetRealm(testing.NewUserRealm(operator))
 	Settle(cross(cur), enc)
 
-	uassert.Equal(t, merchantBefore+9_900_000, tusd.BalanceOf(merchant))
-	uassert.Equal(t, feeBefore+100_000, tusd.BalanceOf(kiteFee))
+	uassert.Equal(t, merchantBefore+9_900_000, token.BalanceOf(merchant))
+	uassert.Equal(t, feeBefore+100_000, token.BalanceOf(kiteFee))
 	uassert.Equal(t, refundBefore+123, coin.BalanceOf(customer))
 	uassert.Equal(t, int64(0), coin.BalanceOf(dep))
-	uassert.Equal(t, int64(0), tusd.BalanceOf(dep))
+	uassert.Equal(t, int64(0), token.BalanceOf(dep))
 	uassert.Equal(t, int64(0), coin.Allowance(dep, chain.PackageAddress("gno.land/r/gnoswap/router")))
 	uassert.Equal(t, Settled, Status(enc))
 }

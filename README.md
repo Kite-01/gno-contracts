@@ -31,17 +31,12 @@ GNOT can't be swapped by a realm: `wugnot`'s `Deposit` and `Withdraw` only accep
 
 The tests run against a stand-in for the router, in `testing/gnoswap/router`, at the router's import path. It is never deployed: on chain the realm calls GnoSwap's own.
 
-### What it doesn't do
-
-- **No mainnet yet.** Kite needs a dollar token with a GnoSwap pool, and mainnet has none.
-
 ## Packages
 
 | Path                   | What it is                                                                                                            |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `gno.land/p/<ns>/kite` | `Transfer`, its canonical encoding, hash, subpath and deposit address. Other realms can import it to pay a Kite link. |
 | `gno.land/r/<ns>/kite` | The realm: `Settle`, `Refund`, `Recover`, the operators, and `Render`.                                                |
-| `gno.land/r/<ns>/tusd` | tUSD, a 6-decimal test dollar with a faucet (1,000 a day), registered in `grc20reg`. It has no value.                 |
 
 `<ns>` is the deployer's `g1` address. The source uses the placeholder `g1dd5hgetyv4m97h6lta047h6lta047h6lcxye47`, which `deploy.sh` replaces.
 
@@ -57,7 +52,7 @@ kite1;id=<32 hex>;token=<ugnot or grc20reg key>;amount=<int>;settle=<token>;min_
 - At most 10 fees, in `settle`, each positive, their sum at most `min_out`.
 - `Decode` only accepts the canonical encoding: no leading zeros, fields in this order, valid addresses. So a transfer has exactly one hash and one address.
 
-`p/kite`'s test pins three vectors (a GNOT transfer with fees, a tUSD one, and one that swaps), and the server's `kiteGnoContract` test pins the same.
+`p/kite`'s test pins three vectors (a GNOT transfer with fees, a GRC20-settled one, and one that swaps), and the server's `kiteGnoContract` test pins the same.
 
 ### Realm
 
@@ -95,18 +90,15 @@ export GNOROOT=$PWD
 
 ## Deploying on testnet
 
-The scripts send to Onyx (`onyx-1`) unless `GNO_CHAIN_ID` and `GNO_REMOTE` say otherwise, refuse mainnet, and record what they did in `deployments/<chain id>.json`. `YES=1` skips the prompt.
+The scripts send to Onyx (`onyx-1`) unless `GNO_CHAIN_ID` and `GNO_REMOTE` say otherwise and record what they did in `deployments/<chain id>.json`. `YES=1` skips the prompt. To deploy on mainnet, set `GNO_CHAIN_ID=gnoland-1` and `GNO_REMOTE=https://rpc.gno.land:443`, with the deployer funded in GNOT.
 
 1. **A deployer**: `gnokey add kite-deployer`, then get GNOT from [faucet.gno.land](https://faucet.gno.land). Its address is the namespace, and the realm's admin. Never commit keys.
 2. **The operator**: the Kite server's Gno operator is the key of `KITE_OPERATOR_MNEMONIC` on `m/44'/118'/0'/0/0`; `gnokey add kite-operator --recover` imports it. Fund it too: it pays the gas of every settlement.
-3. **Deploy**: `GNO_KEY=kite-deployer OPERATOR=<g1…> ./sh_scripts/deploy.sh`. Onyx runs the `inert` submission policy: a package is stored inert until an approver enables it. The script submits all three, then waits up to `WAIT_MINUTES` (10) for them to be enabled; `p/kite` has to be before `r/kite`, which imports it. If approval takes longer, run it again later: it never submits a package twice, and grants the operator once the realm is enabled. `vm/qinertpaths` lists what's still awaiting approval.
-4. **The dollar pool**: `GNO_KEY=kite-deployer GNOT_USD=<price> ./sh_scripts/pool.sh` swaps about 30 GNOT for the 100 GNS GnoSwap charges to create a pool, creates `wugnot`/`tUSD` at 0.3% at that price, and adds 100 GNOT of full-range liquidity (`LIQUIDITY_GNOT`).
-5. **Configure the server**: put `gno.land/r/<ns>/kite` in the `gno:onyx-1` chain config, and `tUSD` as its USD-pegged token. The server refuses a realm where its operator isn't one.
-6. `./sh_scripts/status.sh` reads it all back.
+3. **Deploy**: `GNO_KEY=kite-deployer OPERATOR=<g1…> ./sh_scripts/deploy.sh`. Onyx runs the `inert` submission policy: a package is stored inert until an approver enables it. The script submits both, then waits up to `WAIT_MINUTES` (10) for them to be enabled; `p/kite` has to be before `r/kite`, which imports it. If approval takes longer, run it again later: it never submits a package twice, and grants the operator once the realm is enabled. `vm/qinertpaths` lists what's still awaiting approval.
+4. **Configure the server**: put `gno.land/r/<ns>/kite` in the chain config (`gno:onyx-1`, or `gno:gnoland-1` on mainnet). The server refuses a realm where its operator isn't one.
+5. `./sh_scripts/status.sh` reads it all back.
 
-To send tUSD for a test payment, `GNO_KEY=kite-deployer TO=<g1…> AMOUNT=1000 ./sh_scripts/mint.sh` mints it as the deployer. Anyone else can call `Faucet` on the realm for 1,000 tUSD a day.
-
-The testnet can be reset. Run steps 3 and 4 again after one.
+The testnet can be reset. Run step 3 again after one.
 
 ## Contributing
 
